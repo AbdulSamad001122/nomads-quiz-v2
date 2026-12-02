@@ -27,8 +27,8 @@
      card stands out on both the dark quiz screens and the light pages */
   background: #f4ede6;
   color: #250f1c;
-  border: 2px solid #0f0a10;
-  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+  border: 2px solid #391129; /* landing ink plum */
+  box-shadow: 8px 8px 0 0 #391129; /* solid plum, like every button */
   font-family: 'Montserrat', sans-serif;
 }
 
@@ -69,9 +69,10 @@
   font-weight: 700;
   line-height: 1.2;
   color: #250f1c;
-  border: 2px solid #0f0a10;
+  /* the landing/quiz button frame: ink-plum border + solid plum shadow */
+  border: 2px solid #391129;
   border-radius: 0;
-  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: 7px 7px 0 0 #391129;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -86,12 +87,12 @@
 
 .ckb__btn:hover {
   transform: translate(-2px, -2px) scale(1.04);
-  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: 9px 9px 0 0 #391129;
 }
 
 .ckb__btn:active {
   transform: translate(0, 0) scale(1);
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: 3px 3px 0 0 #391129;
 }
 
 .ckb__btn:focus-visible,
@@ -149,20 +150,20 @@
   .ckb__inner {
     padding: 16px 16px 20px;
     gap: 14px;
-    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+    box-shadow: 6px 6px 0 0 #391129;
   }
   .ckb__body {
     font-size: 14px;
     line-height: 1.5;
   }
   .ckb__btns {
-    gap: 12px;
+    gap: 14px;
   }
   .ckb__btn {
     flex: 1 1 0;
     min-width: 0;
     padding: 12px 10px;
     font-size: 15px;
-    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+    box-shadow: 5px 5px 0 0 #391129;
   }
 }
