@@ -1,0 +1,168 @@
+/* Cookie banner — brand panel + the results page's button look
+   (see CookieBanner.jsx). Self-contained: literal brand hexes so the same
+   file works in the quiz and the landing page. */
+
+.ckb {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  pointer-events: none; /* only the panel itself takes clicks */
+}
+
+.ckb__inner {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1080px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 22px 28px;
+  /* light cream card, dark ink border + hard shadow (the landing/results
+     printed look) — so the buttons' own border and shadow show, and the
+     card stands out on both the dark quiz screens and the light pages */
+  background: #f4ede6;
+  color: #250f1c;
+  border: 2px solid #0f0a10;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ckb__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ckb__label {
+  margin: 0 0 6px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5d1b4e; /* brand plum (label accent) */
+}
+
+.ckb__body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 500;
+  max-width: 62ch;
+}
+
+.ckb__btns {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 16px;
+}
+
+.ckb__btn {
+  min-width: 132px;
+  padding: 13px 26px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #250f1c;
+  border: 2px solid #0f0a10;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ckb__btn--accept {
+  background: #f8dfe8; /* results booking pink */
+}
+
+.ckb__btn--decline {
+  background: #e8f3fb; /* results workshop ice blue */
+}
+
+.ckb__btn:hover {
+  transform: translate(-2px, -2px) scale(1.04);
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55);
+}
+
+.ckb__btn:active {
+  transform: translate(0, 0) scale(1);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.ckb__btn:focus-visible,
+.ckb-settings:focus-visible {
+  outline: 3px solid #5d1b4e;
+  outline-offset: 3px;
+}
+
+/* "Cookie settings" — a thin footer strip at the very end of the page
+   (in the normal flow, so it never sits on top of quiz buttons) */
+.ckb-foot {
+  display: flex;
+  justify-content: center;
+  padding: 10px 16px 12px;
+  background: #250f1c;
+}
+
+.ckb-settings {
+  padding: 4px 8px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #e4c8bc;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ckb-settings:hover {
+  color: #f4ede6;
+}
+
+/* tablet: text above, buttons below */
+@media (max-width: 860px) {
+  .ckb__inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 20px 22px;
+  }
+  .ckb__body {
+    max-width: none;
+  }
+}
+
+/* phones: full-width buttons side by side */
+@media (max-width: 560px) {
+  .ckb {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+  .ckb__inner {
+    padding: 16px 16px 20px;
+    gap: 14px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+  }
+  .ckb__body {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .ckb__btns {
+    gap: 12px;
+  }
+  .ckb__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 10px;
+    font-size: 15px;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+  }
+}

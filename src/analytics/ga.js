@@ -20,6 +20,7 @@
  * track() call safely no-ops, so the wiring can ship now and light up later.
  */
 import { popupGaParams, popupSource } from './popupSource.js';
+import { whenAnalyticsAllowed } from '../consent/consent.js';
 import { storeEvent } from './eventStore.js';
 
 const GA_ID = import.meta.env.VITE_GA_ID || 'G-HP0WTDLWJ7'; // public — committed like Clarity
@@ -56,7 +57,14 @@ export function initGA() {
 
 /** Low-level event send — safe no-op until GA is configured. */
 export function track(event, params = {}) {
-  if (!ENABLED || typeof window === 'undefined' || !window.gtag) return;
+  if (!ENABLED || typeof window === 'undefined') return;
+  // Cookie banner (EU/UK/CH visitors): held until they choose — sent on a
+  // yes, dropped on a no. Everyone else: sent straight away, as before.
+  whenAnalyticsAllowed(() => send(event, params));
+}
+
+function send(event, params) {
+  if (!window.gtag) return;
   // strip undefined/null params so GA reports stay clean
   const clean = { ...popupGaParams(popupSource) };
   for (const k in params) if (params[k] != null) clean[k] = params[k];

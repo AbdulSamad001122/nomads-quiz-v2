@@ -17,6 +17,7 @@
  * Framer script sends (lowercase a-z 0-9 _ -, max 100 chars = GA4's limit).
  */
 import { currentRoute } from '../routes.js';
+import { analyticsAllowedNow } from '../consent/consent.js';
 import { restoreSavedResults } from '../results/restoreResults.js';
 
 export const SOURCE_KEY = 'nomadsPopupSource';
@@ -113,7 +114,10 @@ export const popupSource =
       });
 
 /** Call when results are saved: keeps this attempt's source with them. */
-export function rememberPopupSource({ source = popupSource, storage = browserStorage() } = {}) {
+export function rememberPopupSource({
+  source = popupSource,
+  storage = analyticsAllowedNow() ? browserStorage() : null, // cookie banner
+} = {}) {
   if (!storage) return;
   try {
     if (source) storage.setItem(SOURCE_KEY, JSON.stringify(source));

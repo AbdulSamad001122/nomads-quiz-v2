@@ -16,6 +16,7 @@
  *    dashboard's real numbers.
  */
 import { currentUtm, utmEventParams } from './utmSource.js';
+import { whenAnalyticsAllowed } from '../consent/consent.js';
 
 const SUPABASE_URL = 'https://vporwmbmkssbktlhwddp.supabase.co';
 const SUPABASE_PUBLIC_KEY =
@@ -50,6 +51,12 @@ function envName() {
 /** Store one event. `params` are the same params sent to GA4. */
 export function storeEvent(event, params = {}, email = null) {
   if (!ENABLED || typeof window === 'undefined' || !window.fetch) return;
+  // Cookie banner: EU/UK/CH visitors' rows (and the stored session id) only
+  // after a yes. track() already waits, so this matters for direct calls.
+  whenAnalyticsAllowed(() => saveEvent(event, params, email));
+}
+
+function saveEvent(event, params, email) {
   try {
     // Every row also carries where the visitor came from (UTM links):
     // first_utm_source / first_utm_medium / utm_source / utm_medium.

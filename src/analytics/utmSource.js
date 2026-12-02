@@ -26,6 +26,7 @@
  * Read fresh on every event, so another tab's newer first touch is seen too.
  * Never throws: with storage blocked, this page load's UTMs still count.
  */
+import { analyticsAllowedNow } from '../consent/consent.js';
 export const UTM_KEY = 'nomadsUtm'; // localStorage: { first }
 export const UTM_LATEST_KEY = 'nomadsUtmLatest'; // sessionStorage: { source, medium }
 const MAX_LEN = 100;
@@ -138,8 +139,23 @@ export function utmKitFields(state) {
 }
 
 // Captured once when the app loads (also the fallback if storage is blocked).
+// Cookie banner: for EU/UK/CH visitors who haven't said yes, this page's
+// UTMs are kept in memory only; persistUtm() saves them after a yes.
+// The address this page loaded with (the quiz later swaps it for
+// /diagnostic-results, which carries no UTMs).
+const LOAD_SEARCH = typeof window === 'undefined' ? '' : window.location.search;
 const loaded =
-  typeof window === 'undefined' ? { first: null, latest: null } : captureUtm({ search: window.location.search });
+  typeof window === 'undefined'
+    ? { first: null, latest: null }
+    : analyticsAllowedNow()
+      ? captureUtm({ search: LOAD_SEARCH })
+      : captureUtm({ search: LOAD_SEARCH, storage: null, session: null });
+
+/** Cookie banner yes (or no banner needed): save this page's UTMs. */
+export function persistUtm() {
+  if (typeof window === 'undefined') return;
+  captureUtm({ search: LOAD_SEARCH });
+}
 
 /** Current { first, latest }: read fresh from storage, else what this page load saw. */
 export function currentUtm() {
