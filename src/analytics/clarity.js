@@ -16,6 +16,14 @@ const DEV_ID = 'yaddz6onmp'; // dev / testing project
 const CLARITY_ID =
   import.meta.env.VITE_CLARITY_ID || (import.meta.env.PROD ? PROD_ID : DEV_ID);
 
+/** Cookie banner yes / withdrawn yes → Clarity's consent API (v2). */
+export function clarityConsent(granted) {
+  if (typeof window === 'undefined' || !window.clarity) return;
+  const v = granted ? 'granted' : 'denied';
+  window.clarity('consentv2', { ad_Storage: v, analytics_Storage: v });
+  if (!granted) window.clarity('consent', false); // erase its cookies
+}
+
 export function initClarity() {
   if (!CLARITY_ID) return;
   if (typeof window === 'undefined' || window.clarity) return; // SSR-safe / already loaded
