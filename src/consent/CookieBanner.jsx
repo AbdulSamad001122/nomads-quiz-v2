@@ -7,7 +7,7 @@
  * Copy: placeholder written by us (Dec 2) — to be approved by Yemi/Alefiya.
  * No privacy-policy link yet: there's no policy page to link to.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getConsentSnapshot, subscribeConsent, setConsent, openConsentSettings } from './consent.js';
 import './cookie-banner.css';
 
@@ -26,11 +26,28 @@ function snapshot() {
 
 export default function CookieBanner() {
   const { needsBanner, consentRegion, state } = useSyncExternalStore(subscribeConsent, snapshot, snapshot);
+  const panelRef = useRef(null);
+  const [space, setSpace] = useState(0);
+
+  // While the banner is open, an invisible spacer after the page gives the
+  // same room as the banner, so the page's last answer / Continue button can
+  // still be scrolled above it (the banner never blocks the quiz). Gone once
+  // a choice is made.
+  useEffect(() => {
+    if (!needsBanner || !panelRef.current) return undefined;
+    const el = panelRef.current;
+    const fit = () => setSpace(el.offsetHeight + 24);
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [needsBanner]);
 
   if (needsBanner) {
     return (
+      <>
+      <div className="ckb-space" aria-hidden="true" style={{ height: space }} />
       <section className="ckb" role="region" aria-label="Cookie choices">
-        <div className="ckb__inner">
+        <div className="ckb__inner" ref={panelRef}>
           <div className="ckb__text">
             <p className="ckb__label">Cookies</p>
             <p className="ckb__body">
@@ -48,6 +65,7 @@ export default function CookieBanner() {
           </div>
         </div>
       </section>
+      </>
     );
   }
 

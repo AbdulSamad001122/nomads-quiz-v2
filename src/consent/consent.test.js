@@ -137,3 +137,37 @@ test('a saved choice is honoured without a lookup', async () => {
   assert.equal(loads, 1);
   assert.equal(c.getConsentSnapshot().consentRegion, true);
 });
+
+test('a time-zone guess is not kept for the visit; an IP answer is', async () => {
+  const c = await import('./consent.js');
+  c._resetConsentForTests();
+  let store = fakeBrowser();
+  await c.startConsent({ load: () => {}, lookup: async () => ({ ask: false, fromIp: false }) });
+  assert.equal(store[c.REGION_KEY], undefined);
+  c._resetConsentForTests();
+  store = fakeBrowser();
+  await c.startConsent({ load: () => {}, lookup: async () => ({ ask: true, fromIp: true }) });
+  assert.equal(store[c.REGION_KEY], 'ask');
+});
+
+test('lookupRegionDetailed says where the answer came from', async () => {
+  const c = await import('./consent.js');
+  const ok = (body) => async () => ({ ok: true, json: async () => body });
+  assert.deepEqual(await c.lookupRegionDetailed({ fetchImpl: ok({ country: 'FR', consentRequired: true }), timeZone: 'Asia/Karachi' }), { ask: true, fromIp: true });
+  assert.deepEqual(await c.lookupRegionDetailed({ fetchImpl: async () => ({ ok: false }), timeZone: 'Europe/Paris' }), { ask: true, fromIp: false });
+});
+
+test('withdrawing a yes clears our UTM / popup / dashboard storage', async () => {
+  const c = await import('./consent.js');
+  const mk = (o) => {
+    const data = { ...o };
+    return new Proxy(data, { get: (t, k) => (k === 'removeItem' ? (key) => { delete t[key]; } : k === 'data' ? t : t[k]) });
+  };
+  const win = {
+    localStorage: mk({ nomadsUtm: '1', nomadsPopupSource: '1', rpv_session_id: '1', li_adsId: '1', nomadsRpvResults: 'keep' }),
+    sessionStorage: mk({ nomadsUtmLatest: '1', _cltk: '1', other: 'keep' }),
+  };
+  c.clearTrackingStorage(win);
+  assert.deepEqual(win.localStorage.data, { nomadsRpvResults: 'keep' });
+  assert.deepEqual(win.sessionStorage.data, { other: 'keep' });
+});

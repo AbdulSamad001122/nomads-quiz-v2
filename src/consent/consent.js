@@ -90,12 +90,17 @@ function session() {
  * Asks /api/geo whether this visitor is in a consent country.
  * Resolves true (ask) / false (don't ask). Never rejects.
  */
-export async function lookupRegion({
+export async function lookupRegion(options) {
+  return (await lookupRegionDetailed(options)).ask;
+}
+
+/** Same, plus whether the answer came from the IP (true) or the time zone (false). */
+export async function lookupRegionDetailed({
   fetchImpl = typeof fetch === 'function' ? fetch : null,
   timeZone = safe(() => Intl.DateTimeFormat().resolvedOptions().timeZone, ''),
   timeoutMs = GEO_TIMEOUT_MS,
 } = {}) {
-  const fallback = timeZoneNeedsConsent(timeZone);
+  const fallback = { ask: timeZoneNeedsConsent(timeZone), fromIp: false };
   if (!fetchImpl) return fallback;
   try {
     const answer = await Promise.race([
@@ -105,7 +110,7 @@ export async function lookupRegion({
       new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs)),
     ]);
     if (answer && typeof answer.consentRequired === 'boolean' && answer.country) {
-      return answer.consentRequired;
+      return { ask: answer.consentRequired, fromIp: true };
     }
   } catch {
     /* fall through to the time zone */
@@ -200,6 +205,7 @@ export function setConsent(choice) {
     // Withdrawing a yes: tell the tools, clear their cookies, start clean.
     safe(() => hooks.revoke());
     clearTrackingCookies();
+    clearTrackingStorage();
     safe(() => window.location.reload());
     return;
   }
@@ -229,12 +235,31 @@ export function clearTrackingCookies(doc = typeof document !== 'undefined' ? doc
   }
 }
 
+// Our own attribution / dashboard storage (UTMs, popup source, dashboard
+// session id) plus the trackers' own keys — removed when a yes is withdrawn.
+const TRACKING_STORAGE = {
+  localStorage: ['nomadsUtm', 'nomadsPopupSource', 'rpv_session_id'],
+  sessionStorage: ['nomadsUtmLatest'],
+};
+
+export function clearTrackingStorage(win = typeof window !== 'undefined' ? window : null) {
+  if (!win) return;
+  for (const [area, keys] of Object.entries(TRACKING_STORAGE)) {
+    const store = safe(() => win[area]);
+    if (!store) continue;
+    keys.forEach((k) => safe(() => store.removeItem(k)));
+    // the trackers' own browser storage (LinkedIn li_*, Clarity _cl*)
+    const own = safe(() => Object.keys(store), []) || [];
+    own.filter((k) => /^(li_|_cl)/.test(k)).forEach((k) => safe(() => store.removeItem(k)));
+  }
+}
+
 /**
  * Starts consent for this page. `load` turns the trackers on (called once,
  * on a yes or for visitors who don't need asking); `revoke` tells loaded
  * trackers a yes was withdrawn.
  */
-export function startConsent({ load, revoke = () => {}, lookup = lookupRegion } = {}) {
+export function startConsent({ load, revoke = () => {}, lookup = lookupRegionDetailed } = {}) {
   hooks = { load: load || (() => {}), revoke };
   if (typeof window === 'undefined') return Promise.resolve();
 
@@ -255,8 +280,11 @@ export function startConsent({ load, revoke = () => {}, lookup = lookupRegion } 
   // Someone who already chose was a consent-region visitor; honour it at once.
   if (choice) return Promise.resolve(apply(true, choice));
 
-  return lookup().then((ask) => {
-    safe(() => session()?.setItem(REGION_KEY, ask ? 'ask' : 'none'));
+  return Promise.resolve(lookup()).then((result) => {
+    const { ask, fromIp } = typeof result === 'object' && result ? result : { ask: !!result, fromIp: true };
+    // Only a real IP answer is kept for the visit; a time-zone guess (slow or
+    // failed lookup) is used for this page only, so the next page asks again.
+    if (fromIp) safe(() => session()?.setItem(REGION_KEY, ask ? 'ask' : 'none'));
     apply(ask, choice);
   });
 }
