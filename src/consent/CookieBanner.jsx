@@ -1,7 +1,7 @@
 /**
  * Cookie banner — EU / EEA / UK / Switzerland visitors only (logic in
- * consent.js). Brand look: Deep Purple panel, Montserrat body, Roboto Mono
- * label, and the results page's own buttons (booking pink for Accept, the
+ * consent.js). Brand look: Montserrat body, Roboto Mono
+ * label on a light cream card, and the results page's own buttons (booking pink for Accept, the
  * workshop ice blue for Decline — same size, so saying no is as easy as yes).
  *
  * Copy: placeholder written by us (Dec 2) — to be approved by Yemi/Alefiya.
@@ -34,9 +34,8 @@ export default function CookieBanner() {
           <div className="ckb__text">
             <p className="ckb__label">Cookies</p>
             <p className="ckb__body">
-              We&rsquo;d like to use cookies to see how visitors use this site (Google Analytics and
-              Microsoft Clarity session recordings) and to measure our LinkedIn ads. They stay off
-              unless you accept. You can change your mind any time with &ldquo;Cookie settings&rdquo;.
+              We&rsquo;d like to use cookies for analytics, session recordings and LinkedIn ads. They
+              stay off unless you accept. Change this any time in &ldquo;Cookie settings&rdquo;.
             </p>
           </div>
           <div className="ckb__btns">
