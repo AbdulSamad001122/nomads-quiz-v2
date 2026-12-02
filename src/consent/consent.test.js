@@ -70,3 +70,70 @@ test('/api/geo reads the Vercel country header', () => {
   assert.equal(run({}).code, 200);
   assert.equal(run({})['Cache-Control'], 'private, no-store');
 });
+
+// ---- live flow with a fake browser ----
+function fakeBrowser(cookie = '') {
+  const store = {};
+  globalThis.document = { cookie };
+  globalThis.window = {
+    location: { hostname: 'diagnostic.nomadsmarketing.co', protocol: 'https:', search: '', reload() {} },
+    sessionStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+  };
+  return store;
+}
+
+test('EU visitor: events wait, Accept loads trackers once and sends them', async () => {
+  const c = await import('./consent.js');
+  c._resetConsentForTests();
+  fakeBrowser();
+  let loads = 0;
+  const sent = [];
+  await c.startConsent({ load: () => loads++, lookup: async () => true });
+  assert.deepEqual(c.getConsentSnapshot(), { state: 'pending', needsBanner: true, consentRegion: true });
+  c.whenAnalyticsAllowed(() => sent.push('quiz_start'));
+  assert.equal(loads, 0);
+  assert.deepEqual(sent, []);
+  c.setConsent('granted');
+  assert.equal(loads, 1);
+  assert.deepEqual(sent, ['quiz_start']);
+  c.whenAnalyticsAllowed(() => sent.push('question_view'));
+  assert.deepEqual(sent, ['quiz_start', 'question_view']);
+  c.setConsent('granted');
+  assert.equal(loads, 1, 'never loads twice');
+});
+
+test('EU visitor: Decline drops waiting events and loads nothing', async () => {
+  const c = await import('./consent.js');
+  c._resetConsentForTests();
+  fakeBrowser();
+  let loads = 0;
+  const sent = [];
+  await c.startConsent({ load: () => loads++, lookup: async () => true });
+  c.whenAnalyticsAllowed(() => sent.push('x'));
+  c.setConsent('denied');
+  c.whenAnalyticsAllowed(() => sent.push('y'));
+  assert.equal(loads, 0);
+  assert.deepEqual(sent, []);
+  assert.match(globalThis.document.cookie, /nomads_consent=denied/);
+});
+
+test('outside the EU: trackers load straight away, no banner, region remembered', async () => {
+  const c = await import('./consent.js');
+  c._resetConsentForTests();
+  const store = fakeBrowser();
+  let loads = 0;
+  await c.startConsent({ load: () => loads++, lookup: async () => false });
+  assert.equal(loads, 1);
+  assert.deepEqual(c.getConsentSnapshot(), { state: 'granted', needsBanner: false, consentRegion: false });
+  assert.equal(store[c.REGION_KEY], 'none');
+});
+
+test('a saved choice is honoured without a lookup', async () => {
+  const c = await import('./consent.js');
+  c._resetConsentForTests();
+  fakeBrowser('nomads_consent=granted');
+  let loads = 0;
+  await c.startConsent({ load: () => loads++, lookup: async () => { throw new Error('should not look up'); } });
+  assert.equal(loads, 1);
+  assert.equal(c.getConsentSnapshot().consentRegion, true);
+});

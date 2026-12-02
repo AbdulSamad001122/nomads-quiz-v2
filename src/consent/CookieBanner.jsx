@@ -55,9 +55,11 @@ export default function CookieBanner() {
   // After a choice: a small way back in, only for visitors who were asked.
   if (consentRegion && state !== 'pending') {
     return (
-      <button type="button" className="ckb-settings" onClick={openConsentSettings}>
-        Cookie settings
-      </button>
+      <div className="ckb-foot">
+        <button type="button" className="ckb-settings" onClick={openConsentSettings}>
+          Cookie settings
+        </button>
+      </div>
     );
   }
   return null;
